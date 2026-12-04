@@ -268,6 +268,8 @@ def rank_case(case):
         feat = features(g, drift)
         scored.append((g["id"], breakout_prob(feat)))
     scored.sort(key=lambda z: (-z[1], z[0]))
+    if not scored:
+        return []
     length = best_length([p for _, p in scored], drift)
     return [gid for gid, _ in scored[:length]]
 
