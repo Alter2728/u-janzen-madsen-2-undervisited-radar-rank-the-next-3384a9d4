@@ -1,15 +1,45 @@
-# u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4
+# Undervisited Radar: Rank the Next Roblox Breakout
 
-[![make.fun · u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
-[![rank](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/Alter2728/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
-[![reward](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/Alter2728/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
+An offline forecaster for the make.fun bounty of the same name. It reads one
+snapshot of game records from `/input/<id>.in` and writes a ranked shortlist
+of at most 10 game ids to `/output/<id>.out`, naming only games with fewer
+than 25,000 total visits. The shortlist holds the games the program expects
+to reach 100,000 visits within the 30 days after the snapshot, likeliest
+first. An empty list is a valid answer for a week where nothing breaks out.
 
-Undervisited Radar forecaster: reads a snapshot of small Roblox games and ranks the ones under 25,000 visits likeliest to pass 100,000 visits within 30 days. A logistic + ridge ensemble over winsorized growth slopes, a staying-power-scaled 30-day projection against the visits still needed, spike/decline shape measures, and the platform drift of the week (established games' week-over-week change) gives each game a breakout probability; the list length then maximizes expected contest points exactly, so an empty-looking week yields an empty list and a viral week ten picks. Fitted on the kit's 12 public practice snapshots; leave-one-snapshot-out validation chose the features, weights and list policy.
+## How it works
 
-## Run it
+A regularized logistic regression estimates each eligible game's breakout
+probability. It was fitted on the 12 public practice snapshots shipped with
+the bounty kit, whose outcomes are known. The features cover:
 
-```sh
-python3 main.py   # reads /input/<id>.in, writes /output/<id>.out
-```
+- the current visit level against the visits still needed to reach 100,000;
+- sustained log-growth from least-squares and Theil-Sen slopes over several
+  windows, including a slope that removes the single biggest day so that
+  one spike cannot carry a game;
+- 30-day projections whose growth saturates at several time scales;
+- staying power from the favorites share and average session length, with
+  extreme values winsorized;
+- spike shape (drop from the peak day, age of the peak) and launch-age
+  terms for very young games, whose short histories make slopes unreliable;
+- the week's platform drift, the median growth slope of established games,
+  which separates viral weeks from quiet and empty ones.
 
-MIT licensed; Python 3.13 standard library only.
+The shortlist length is chosen by expected points, not a fixed cutoff. For
+each candidate length the program enumerates the shortlist's possible hit
+patterns, combines them with a Poisson estimate of breakouts among the
+games not picked, and keeps the length with the best expected number of
+passed bars (0.2, 0.4, and 0.6). Empty-looking weeks return an empty list,
+viral weeks return ten picks, and quiet weeks return only confident picks.
+
+## Validation
+
+Leave-one-snapshot-out validation on the 12 practice snapshots passes 9 of
+12 at the 0.4 bar and all 12 at the 0.2 bar, including all three weeks
+where nothing broke out. The program is deterministic, uses only the Python
+standard library, and runs in well under the 2-second per-case limit.
+
+## Running
+
+The grader runs `main.py` with Python 3.13 once per case. For a manual run,
+`python3 main.py <input.in> <output.out>` processes a single snapshot.
